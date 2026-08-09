@@ -120,7 +120,18 @@ class Settings(BaseSettings):
             f"postgresql+asyncpg://{user}:{password}@{server}:"
             f"{port}/{database}"
         )
+    # ------------------------------------------------------------------
+    # LLM
+    # ------------------------------------------------------------------
 
+    groq_api_key: str | None = Field(
+        default=None,
+        alias="GROQ_API_KEY",
+    )
+    groq_model: str | None = Field(
+        default=None,
+        alias="GROQ_MODEL",
+    )
 
 @lru_cache
 def get_settings() -> Settings:
