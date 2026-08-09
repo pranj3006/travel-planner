@@ -30,7 +30,21 @@ class LLMService:
                     "role": "user",
                     "content": prompt,
                 }
+            ],            
+        )
+
+        return response.choices[0].message.content
+
+    def generate_json(self, prompt: str) -> str:
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
             ],
+            response_format={"type": "json_object"},
         )
 
         return response.choices[0].message.content
