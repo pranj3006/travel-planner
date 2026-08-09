@@ -133,6 +133,15 @@ class Settings(BaseSettings):
         alias="GROQ_MODEL",
     )
 
+    openai_api_key: str | None = Field(
+        default=None,
+        alias="OPENAI_API_KEY",
+    )
+    openai_model: str | None = Field(
+        default=None,
+        alias="OPENAI_MODEL",
+    )
+
 @lru_cache
 def get_settings() -> Settings:
     """

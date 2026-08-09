@@ -11,6 +11,17 @@ class TravelPlanningService:
         self,
         request: TravelPlanRequest,        
     ) -> TravelPlanResponse:
+        
+        prompt = self._build_prompt(request)
+        raw_response = self.serv_llm.generate_json(prompt)
+
+        data = json.loads(raw_response)
+
+        travel_plan = TravelPlanResponse.model_validate(data)
+
+        return travel_plan
+    
+    def _build_prompt(self, request: TravelPlanRequest) -> str:
         prompt = f"""
         Create a travel itinerary for the following trip:
 
@@ -41,10 +52,4 @@ class TravelPlanningService:
         Create a practical day-by-day itinerary.
         Consider the traveler's interests and budget.
         """
-        raw_response = self.serv_llm.generate_json(prompt)
-
-        data = json.loads(raw_response)
-
-        travel_plan = TravelPlanResponse.model_validate(data)
-
-        return travel_plan
+        return prompt
