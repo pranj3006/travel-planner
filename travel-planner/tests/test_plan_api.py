@@ -1,26 +1,26 @@
-import json
 from unittest.mock import Mock
 
+import pytest
+from app.api.v1 import plan as plan_module
+from app.core.config import settings
+from app.di import dependencies as dependencies_module
+from app.schemas.travel_planner_request import TravelPlanRequest
+from app.schemas.travel_planner_response import TravelPlanResponse
+from app.services.llm_service import LLMService
+from app.services.travel_planning_service import TravelPlanningService
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.v1 import plan as plan_module
-from app.di import dependencies as dependencies_module
-from app.schemas.travel_planner_request import TravelPlanRequest
-from app.schemas.travel_planner_response import ItineraryDay, TravelPlanResponse
-from app.services.llm_service import LLMService
-from app.services.travel_planning_service import TravelPlanningService
 
-
-def test_create_plan_parses_llm_json_and_returns_response() -> None:
+def test_create_plan_lc_uses_structured_output() -> None:
     llm_service = Mock(spec=LLMService)
-    llm_service.generate_json.return_value = json.dumps(
-        {
-            "destination": "Goa",
-            "days": [{"day": 1, "activities": ["Visit Baga Beach", "Explore Panjim"]}],
-            "estimated_budget": 35000,
-        }
+    expected_response = TravelPlanResponse(
+        destination="Goa",
+        days=[{"day": 1, "activities": ["Visit Baga Beach", "Explore Panjim"]}],
+        estimated_budget=35000,
     )
+    llm_service.generate_travel_plan.return_value = expected_response
+
     service = TravelPlanningService(serv_llm=llm_service)
     request = TravelPlanRequest(
         destination="Goa",
@@ -30,69 +30,29 @@ def test_create_plan_parses_llm_json_and_returns_response() -> None:
         interests=["beach", "food"],
     )
 
-    response = service.create_plan(request)
+    response = service.create_plan_lc(request)
 
-    assert isinstance(response, TravelPlanResponse)
-    assert response.destination == "Goa"
-    assert len(response.days) == 1
-    assert response.days[0].day == 1
-    assert response.days[0].activities == ["Visit Baga Beach", "Explore Panjim"]
-    assert response.estimated_budget == 35000
-    llm_service.generate_json.assert_called_once()
-
-
-def test_plan_api_returns_travel_plan_response() -> None:
-    fake_service = Mock()
-    fake_service.create_plan.return_value = TravelPlanResponse(
+    assert response == expected_response
+    llm_service.generate_travel_plan.assert_called_once_with(
         destination="Goa",
-        days=[ItineraryDay(day=1, activities=["Visit Baga Beach", "Explore Panjim"])],
-        estimated_budget=35000,
+        days=3,
+        travelers=2,
+        budget=50000,
+        interests="beach, food",
     )
-
-    app = FastAPI()
-    app.include_router(plan_module.router, prefix="/api/travel-planner")
-    app.dependency_overrides[plan_module.get_travel_planning_service] = lambda: fake_service
-
-    client = TestClient(app)
-
-    response = client.post(
-        "/api/travel-planner/plan",
-        json={
-            "destination": "Goa",
-            "days": 3,
-            "travelers": 2,
-            "budget": 50000,
-            "interests": ["beach", "food"],
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json() == {
-        "destination": "Goa",
-        "days": [
-            {
-                "day": 1,
-                "activities": ["Visit Baga Beach", "Explore Panjim"],
-            }
-        ],
-        "estimated_budget": 35000,
-    }
-    fake_service.create_plan.assert_called_once()
 
 
 def test_plan_api_integration_with_dependency_factory() -> None:
     class StubLLMService:
         def __init__(self) -> None:
-            self.calls: list[str] = []
+            self.calls: list[dict[str, object]] = []
 
-        def generate_json(self, prompt: str) -> str:
-            self.calls.append(prompt)
-            return json.dumps(
-                {
-                    "destination": "Goa",
-                    "days": [{"day": 1, "activities": ["Visit Baga Beach", "Explore Panjim"]}],
-                    "estimated_budget": 35000,
-                }
+        def generate_travel_plan(self, **kwargs):
+            self.calls.append(kwargs)
+            return TravelPlanResponse(
+                destination="Goa",
+                days=[{"day": 1, "activities": ["Visit Baga Beach", "Explore Panjim"]}],
+                estimated_budget=35000,
             )
 
     stub_llm_service = StubLLMService()
@@ -131,3 +91,52 @@ def test_plan_api_integration_with_dependency_factory() -> None:
         "estimated_budget": 35000,
     }
     assert len(stub_llm_service.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "use_real_llm",
+    [False, True],
+    ids=["fake_llm", "real_llm"],
+)
+def test_create_plan_lc_examples(use_real_llm: bool) -> None:
+    if use_real_llm:
+        if not settings.groq_api_key or not settings.groq_model:
+            pytest.skip("Groq credentials are not configured")
+
+        llm_service = LLMService()
+        service = TravelPlanningService(serv_llm=llm_service)
+        request = TravelPlanRequest(
+            destination="Goa",
+            days=2,
+            travelers=2,
+            budget=40000,
+            interests=["beach", "food"],
+        )
+
+        response = service.create_plan_lc(request)
+
+        assert isinstance(response, TravelPlanResponse)
+        assert response.destination == "Goa"
+        assert len(response.days) >= 1
+        assert response.estimated_budget >= 0
+    else:
+        llm_service = Mock(spec=LLMService)
+        expected_response = TravelPlanResponse(
+            destination="Goa",
+            days=[{"day": 1, "activities": ["Visit Baga Beach", "Explore Panjim"]}],
+            estimated_budget=35000,
+        )
+        llm_service.generate_travel_plan.return_value = expected_response
+
+        service = TravelPlanningService(serv_llm=llm_service)
+        request = TravelPlanRequest(
+            destination="Goa",
+            days=3,
+            travelers=2,
+            budget=50000,
+            interests=["beach", "food"],
+        )
+
+        response = service.create_plan_lc(request)
+
+        assert response == expected_response

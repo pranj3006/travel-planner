@@ -57,7 +57,6 @@ class Settings(BaseSettings):
         alias="LOG_LEVEL",
     )
 
-    
     # ------------------------------------------------------------------
     # Database
     # ------------------------------------------------------------------
@@ -116,10 +115,8 @@ class Settings(BaseSettings):
         database = self.postgres_app_database or self.postgres_database
         server = self.postgres_server
         port = self.postgres_port
-        return (
-            f"postgresql+asyncpg://{user}:{password}@{server}:"
-            f"{port}/{database}"
-        )
+        return f"postgresql+asyncpg://{user}:{password}@{server}:" f"{port}/{database}"
+
     # ------------------------------------------------------------------
     # LLM
     # ------------------------------------------------------------------
@@ -141,6 +138,12 @@ class Settings(BaseSettings):
         default=None,
         alias="OPENAI_MODEL",
     )
+
+    temprature: int | None = Field(
+        default=0,
+        alias="TEMPERATURE",
+    )
+
 
 @lru_cache
 def get_settings() -> Settings:

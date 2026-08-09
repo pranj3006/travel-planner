@@ -15,4 +15,4 @@ def create_travel_plan(
     request: TravelPlanRequest,
     serv_travel_planning: TravelPlanningService = Depends(get_travel_planning_service)):
 
-    return serv_travel_planning.create_plan(request)
+    return serv_travel_planning.create_plan_lc(request)

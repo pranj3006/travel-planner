@@ -54,3 +54,12 @@ class DatabaseException(AppException):
             error_code=ErrorCode.DATABASE_ERROR,
             status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
         )
+
+class LLMServiceError(AppException):
+    """Raised when an LLM operation fails."""
+    def __init__(self, message: str):
+        super().__init__(
+            message=message,
+            error_code=ErrorCode.LLM_SERVICE_ERROR,
+            status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
+        )

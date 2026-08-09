@@ -23,3 +23,6 @@ class ErrorCode(StrEnum):
 
     # External Services
     EXTERNAL_SERVICE_ERROR = "EXTERNAL_SERVICE_ERROR"
+
+    # LLM Service
+    LLM_SERVICE_ERROR = "LLM_SERVICE_ERROR"
