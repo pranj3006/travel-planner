@@ -10,17 +10,16 @@ class TravelPlanningService:
         self,
         request: TravelPlanRequest,        
     ) -> TravelPlanResponse:
+        prompt = f"""
+        Create a travel itinerary for the following trip:
 
-        return TravelPlanResponse(
-            destination=request.destination,
-            days=[
-                {
-                    "day": 1,
-                    "activities": [
-                        "Visit Baga Beach",
-                        "Explore Panjim",
-                    ],
-                }
-            ],
-            estimated_budget=35000,
-        )
+        Destination: {request.destination}
+        Number of days: {request.days}
+        Number of travelers: {request.travelers}
+        Budget: {request.budget}
+        Interests: {", ".join(request.interests)}
+
+        Create a practical day-by-day itinerary.
+        Consider the traveler's interests and budget.
+        """
+        return self.serv_llm.generate(prompt)

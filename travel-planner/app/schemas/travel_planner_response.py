@@ -11,3 +11,6 @@ class TravelPlanResponse(BaseModel):
     days: list[ItineraryDay]
     estimated_budget: float
 
+class TravelPlanLLMResponse(BaseModel):
+    result: str
+
