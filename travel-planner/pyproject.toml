@@ -12,10 +12,10 @@ dependencies = [
     "celery>=5.6.3",
     "chromadb>=1.5.9",
     "fastapi>=0.139.2",
-    "groq>=1.6.0",
     "httpx>=0.28.1",
     "langchain>=1.3.14",
     "langchain-community>=0.4.2",
+    "langchain-groq>=1.1.3",
     "langchain-huggingface>=1.2.2",
     "langgraph>=1.2.9",
     "loguru>=0.7.3",
@@ -63,11 +63,56 @@ explain_assumptions_in_comments = true
 [tool.ruff]
 line-length = 88
 target-version = "py312"
-extend-select = ["ANN"]
-exclude = [".venv", "local_dbdata", "build", "dist"]
+# Automatically fixable rules (ALL enables fixing all supported violations)
+fixable = ["ALL"]
+unfixable = []
+# Files to exclude from linting and formatting
+exclude = [
+".git",
+".mypy_cache",
+".pytest_cache",
+".ruff_cache",
+".venv",
+"dist",
+"local_dbdata", 
+"build"
+]
 
-[tool.isort]
-profile = "black"
+[tool.ruff.lint]
+# 1. Choose rules to enable by their code prefixes
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # Pyflakes
+    "I",    # isort (import sorting)
+    "B",    # flake8-bugbear (common bugs)
+    "C4",   # flake8-comprehensions
+    "UP",   # pyupgrade (modernize syntax)
+    "ARG",  # flake8-unused-arguments
+    "PT",   # flake8-pytest-style
+]# 2. Choose rules to ignore globally
+ignore = [
+    "E501", # Line too long (handled gracefully by the formatter)
+]
+
+# 3. Configure per-file rule overrides
+[tool.ruff.lint.per-file-ignores]
+# Ignore unused imports and broad exceptions in init files
+"__init__.py" = ["F401", "F403"]
+# Ignore security checks and asset paths in test files
+"tests/*" = ["S101", "ARG001"]
+
+# 4. Plugins/Extension settings
+[tool.ruff.lint.isort]
+combine-as-imports = true
+known-first-party = ["my_project_package"]
+
+[tool.ruff.format]
+# Enable code formatting options matching Black syntax
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
 
 [tool.mypy]
 python_version = 3.12
@@ -76,4 +121,5 @@ ignore_missing_imports = true
 
 [tool.black]
 line-length = 88
+target-version = ["py312"]
 
