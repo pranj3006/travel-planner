@@ -110,9 +110,9 @@ class Settings(BaseSettings):
         """
         Build a SQLAlchemy-compatible database URL.
         """
-        user = self.postgres_app_username or self.postgres_user
-        password = self.postgres_app_password or self.postgres_password
-        database = self.postgres_app_database or self.postgres_database
+        user = self.postgres_app_username
+        password = self.postgres_app_password
+        database = self.postgres_app_database
         server = self.postgres_server
         port = self.postgres_port
         return f"postgresql+asyncpg://{user}:{password}@{server}:" f"{port}/{database}"

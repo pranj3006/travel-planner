@@ -75,7 +75,7 @@ The app builds its SQLAlchemy URL from those values and uses the async `asyncpg`
 
 The database migration stack is already configured through `alembic.ini` and `alembic/env.py`.
 
-`alembic/env.py` imports `Base.metadata` from `app.db.base`, so new SQLAlchemy models placed under `app/db/models/` can be picked up by autogenerate.
+`alembic/env.py` imports `Base.metadata` from `app.db.base`, so new SQLAlchemy models placed under `app/models/` can be picked up by autogenerate.
 
 ### Create A New Migration
 

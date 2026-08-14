@@ -1,5 +1,8 @@
 #!/bin/bash
 set -e
+apt-get update
+apt-get install -y postgresql-14-pgvector
+
 export PGPASSWORD=$POSTGRES_PASSWORD;
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
     CREATE USER $DATABASE_USER WITH PASSWORD '$DATABASE_PASSWORD';
