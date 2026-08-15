@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from app.api.v1 import plan as plan_module
@@ -10,6 +10,7 @@ from app.services.llm_service import LLMService
 from app.services.travel_planning_service import TravelPlanningService
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from langchain_core.documents import Document
 
 
 def test_create_plan_lc_uses_structured_output() -> None:
@@ -39,6 +40,7 @@ def test_create_plan_lc_uses_structured_output() -> None:
         travelers=2,
         budget=50000,
         interests="beach, food",
+        context="",
     )
 
 
@@ -47,7 +49,7 @@ def test_plan_api_integration_with_dependency_factory() -> None:
         def __init__(self) -> None:
             self.calls: list[dict[str, object]] = []
 
-        def generate_travel_plan(self, **kwargs):
+        async def agenerate_travel_plan(self, **kwargs):
             self.calls.append(kwargs)
             return TravelPlanResponse(
                 destination="Goa",
@@ -56,9 +58,15 @@ def test_plan_api_integration_with_dependency_factory() -> None:
             )
 
     stub_llm_service = StubLLMService()
+    stub_retriever = Mock()
+    stub_retriever.ainvoke = AsyncMock(
+        return_value=[Document(page_content="Goa travel guidance", metadata={})]
+    )
 
     def override_travel_planning_service() -> TravelPlanningService:
-        return TravelPlanningService(serv_llm=stub_llm_service)
+        return TravelPlanningService(
+            serv_llm=stub_llm_service, retriever=stub_retriever
+        )
 
     app = FastAPI()
     app.include_router(plan_module.router, prefix="/api/travel-planner")
@@ -91,6 +99,10 @@ def test_plan_api_integration_with_dependency_factory() -> None:
         "estimated_budget": 35000,
     }
     assert len(stub_llm_service.calls) == 1
+    assert stub_llm_service.calls[0]["context"] == "[Document 1]\nGoa travel guidance"
+    stub_retriever.ainvoke.assert_awaited_once_with(
+        "Travel information for Goa. Trip duration: 3 days. Interests: beach, food."
+    )
 
 
 @pytest.mark.parametrize(

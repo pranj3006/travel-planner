@@ -41,3 +41,10 @@ class LLMService:
             return self.chain.invoke(kwargs)
         except Exception as exc:
             raise LLMServiceError("Failed to generate travel plan") from exc
+
+    async def agenerate_travel_plan(self, **kwargs) -> TravelPlanResponse:
+        """Generate a travel plan using the LLM."""
+        try:
+            return await self.chain.ainvoke(kwargs)
+        except Exception as exc:
+            raise LLMServiceError("Failed to generate travel plan") from exc

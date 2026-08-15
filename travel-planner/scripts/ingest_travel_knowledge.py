@@ -1,6 +1,8 @@
 import asyncio
 
 from app.db.session import SessionLocal
+from app.rag.ingestion import RAGIngestionPipeline
+from app.rag.vectorstores.pgvector_store import PGVectorStore
 from sqlalchemy import text
 
 
@@ -15,17 +17,17 @@ async def main():
                 """))
 
         print("Database info:", result.one())
-        # vector_store = PGVectorStore(session)
+        vector_store = PGVectorStore(session)
 
-        # pipeline = RAGIngestionPipeline(
-        #     vector_store=vector_store,
-        # )
+        pipeline = RAGIngestionPipeline(
+            vector_store=vector_store,
+        )
 
-        # result = await pipeline.run()
+        result = await pipeline.run()
 
-        # print(
-        #     f"Loaded {result['documents']} documents " f"and {result['chunks']} chunks."
-        # )
+        print(
+            f"Loaded {result['documents']} documents " f"and {result['chunks']} chunks."
+        )
 
 
 if __name__ == "__main__":

@@ -24,9 +24,12 @@ class PGVectorStore:
                 chunk.page_content.encode("utf-8")
             ).hexdigest()
 
-            existing = self.session.scalar(
-                select(DocumentChunk).where(DocumentChunk.content_hash == content_hash)
+            result = await self.session.execute(
+                select(DocumentChunk.id)
+                .where(DocumentChunk.content_hash == content_hash)
+                .limit(1)
             )
+            existing = result.first() is not None
 
             if existing:
                 skipped += 1
