@@ -1,0 +1,39 @@
+[
+  {
+    "id": "paris_museums_001",
+    "query": "Best museums to visit in Paris",
+    "relevant_sources": [
+      "paris_museums.md",
+      "louvre.md"
+    ]
+  },
+  {
+    "id": "paris_food_001",
+    "query": "Best food experiences in Paris",
+    "relevant_sources": [
+      "paris_food.md",
+      "paris_restaurants.md"
+    ]
+  },
+  {
+    "id": "paris_transport_001",
+    "query": "How to travel around Paris using public transportation",
+    "relevant_sources": [
+      "paris_transport.md"
+    ]
+  },
+  {
+    "id": "paris_attractions_001",
+    "query": "Top attractions to visit in Paris",
+    "relevant_sources": [
+      "paris_attractions.md"
+    ]
+  },
+  {
+    "id": "paris_budget_001",
+    "query": "How much does a trip to Paris cost",
+    "relevant_sources": [
+      "paris_budget.md"
+    ]
+  }
+]

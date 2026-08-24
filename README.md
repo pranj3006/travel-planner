@@ -159,3 +159,66 @@ Useful checks:
 
 If the app container starts but the editor cannot connect, verify that the workspace folder is mounted correctly and that the app service is still running.
 
+## How to Use GitHub Copilot Effectively
+
+Ground every answer in real context, not guesses.
+
+Copilot auto-searches your workspace, but vague prompts get vague (sometimes hallucinated) results. This step is about how you feed it context so it's answering from your actual code, not pattern-matching to a generic FastAPI/React tutorial it's seen a thousand times.
+
+Habits to adopt:
+
+- Reference things explicitly, not descriptively.
+  - Weak: "look at the user service and the auth router"
+  - Strong: `#file:app/services/user_service.py` and `#file:app/api/v1/auth/routes.py`
+- You can also use `#<symbol>` to point at a specific function/class, and `#folder:app/tasks` when the task spans a whole directory (e.g. Celery tasks).
+- Open the relevant files before asking cross-cutting questions. For something like "how does a JWT issued in FastAPI get validated and used on the React side," open the JWT dependency, the auth router, and the React auth context/hook before asking. Active open files are context Copilot has direct access to - it doesn't have to guess which ones matter.
+- Close unrelated files. Every open tab is context it has to sift through (and pay tokens for). If you've been debugging a Celery task and now switch to a frontend component question, close the Celery files first.
+- For "does this pattern exist elsewhere" questions, ask directly instead of assuming. For example: "Search the codebase - do we already have a repository class for orders, or should I create one?" This uses Copilot's actual search instead of it guessing based on the one file you have open.
+- Give it the error, not a description of the error. For debugging (async SQLAlchemy issues, Celery retries, etc.), paste the actual traceback/log line. A paraphrased "it's throwing some database error" makes it guess at the exception type - the real stack trace tells it exactly what broke.
+
+### Use Copilot Spaces for Standing Context
+
+This is for the context that's true every session but too long to retype each time - your Alembic migration policy, Celery idempotency rules, API versioning convention, which service owns which domain. Without a Space, you either re-explain this every chat (wastes tokens) or skip it (Copilot guesses).
+
+**How to set one up:**
+
+1. In Copilot Chat, create a new **Space** (available in Copilot Chat on github.com and in VS Code's Copilot Chat panel).
+2. Add to it:
+
+    - Key files it should always have visibility into (e.g. your `docker-compose.yml`, a core `models/base.py`, the Celery app config) - not the whole repo, just the files that define patterns everything else follows.
+    - Free-text instructions for things too situational for `copilot-instructions.md` - e.g. "we're mid-migration from Pandas to Polars, new code should use Polars but don't touch working Pandas code unless asked."
+    - Optionally, relevant docs/specs (an API design doc, a DB schema doc) if you have them.
+
+3. When starting a chat for work in that domain, select the Space instead of a blank chat.
+
+### Separate Chat Threads by Concern
+
+Simple but easy to skip under time pressure, and it directly affects both hallucination risk and token cost.
+
+**The problem it prevents:** if you debug a Celery retry issue, then immediately ask about a React form validation bug in the *same* thread, Copilot still has the Celery conversation in its context window on the next turn. Best case, that's wasted tokens carrying irrelevant history. Worse case, it starts blending unrelated code paths - e.g. suggesting a retry pattern in frontend code, or referencing a variable name from the Celery discussion that doesn't exist in the React file.
+
+**How to apply it:**
+
+1. **New thread per task/bug**, not per day. A thread should map to one feature, one bug, or one plan - not "everything I did today."
+2. **Don't reuse a debugging thread for follow-on feature work**, even if it's in the same file. The accumulated back-and-forth of a debugging session (failed attempts, wrong hypotheses, pasted stack traces) is dead weight once the bug's fixed - carrying it into new work costs tokens and can bias the next answer toward the old problem.
+3. **When a thread gets long and starts feeling slow/expensive**, that's a signal to start a fresh one and re-paste just what's currently relevant (e.g. "continuing from the plan we agreed on: implement step 3") rather than let it keep growing.
+4. If you're deep in a single large feature across many sessions, lean on **Step 5's Space** for the standing context instead of a single sprawling thread - that keeps each session's actual context window smaller.
+
+### Step 7: Verify, Don't Trust - Especially Celery/Async/DB Code
+
+This is the last step, and it's the safety net for everything before it. Even with good instructions, a solid plan, and the right context open, Copilot can still produce code that *looks* right but is wrong in ways that only show up under concurrency or across migrations - because those failure modes aren't visible in the diff itself.
+
+**Where this risk concentrates in your stack specifically:**
+
+- **Celery task retries** - a task that looks idempotent but isn't (e.g. it increments a counter or sends an email on every retry, not just the first attempt)
+- **Async SQLAlchemy sessions** - session reuse across `await` boundaries, or a session opened in one task/request and leaked into another concurrent one
+- **Alembic migration ordering** - an autogenerated migration that's correct in isolation but conflicts with another pending migration, or silently drops a constraint
+- **Race conditions** - two Celery workers processing the same row, or a FastAPI endpoint reading data that a queued task is about to change
+
+**How to apply this as a habit:**
+
+1. After accepting a plan or diff touching any of the above, explicitly ask: *"What could go wrong here if two Celery workers pick up related tasks at the same time?"* or *"Walk through what happens if this endpoint is hit while the migration hasn't run yet."* Make it reason about the failure mode out loud before you trust the code.
+2. Treat any generated migration as a *draft to review*, never auto-apply. Read the actual SQL it generates (`alembic upgrade --sql`) for anything touching an existing table with data in it.
+3. For new Celery tasks, write (or ask it to write) a test that calls the task twice with the same input and asserts the outcome is the same - that directly tests the idempotency claim instead of trusting the comment that says it's idempotent.
+4. If a bug is hard to reproduce (intermittent, timing-dependent), don't accept the first plausible-sounding explanation - ask it to list 2-3 possible causes ranked by likelihood, then verify the top one against logs/traces before fixing.
+
